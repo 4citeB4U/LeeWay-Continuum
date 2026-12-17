@@ -38,10 +38,11 @@ export async function evaluateContinuumStorageReadiness({ownerId,bodyId,authorit
  for(const cellId of CELLS){
   const matches=registry.filter(e=>Array.isArray(e.cells)&&e.cells.includes(cellId));
   const ready=matches.filter(e=>resources.some(r=>r.resourceId===e.resourceId&&r.state.startsWith('LIVE_')));
-  cells.push(Object.freeze({cellId,state:ready.length===1?'RESOURCE_READBACK_OBSERVED':'RESOURCE_UNVERIFIED_OR_AMBIGUOUS',resourceId:ready.length===1?ready[0].resourceId:null}));
+  const placementValid=matches.length===1&&ready.length===1&&(cellId!=='runtime-state'||ready[0].role==='CANONICAL');
+  cells.push(Object.freeze({cellId,state:placementValid?'RESOURCE_READBACK_OBSERVED':'RESOURCE_UNVERIFIED_OR_AMBIGUOUS',resourceId:placementValid?ready[0].resourceId:null}));
  }
  const canonical=resources.filter(r=>r.kind==='sqlite'&&r.state.startsWith('LIVE_'));
- const basic=canonical.length===1&&cells.every(x=>x.state==='RESOURCE_READBACK_OBSERVED');
+ const basic=registry.filter(e=>e.role==='CANONICAL').length===1&&canonical.length===1&&cells.every(x=>x.state==='RESOURCE_READBACK_OBSERVED');
  return Object.freeze({schema:'leeway.continuum.storage-readiness.v1',authorityRef,authorityMode:CONTINUUM_AUTHORITY_MODE,ownerId,bodyId,resources,cells,
   basicReadiness:basic?'SOURCE_PROBE_OBSERVED':'BLOCKED',
   formulaExecuted:false,independentVeritas:'NOT_EXECUTED',receipt:'NOT_CREATED',
